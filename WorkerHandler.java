@@ -14,15 +14,17 @@ public class WorkerHandler extends Thread {
 
     private boolean libre = true;
 
-    public WorkerHandler(Socket socket) {
+    public WorkerHandler(Socket socket, BufferedReader entrada) {
         this.socket = socket;
+
+        // ===============================
+        // GUARDAR READER EXISTENTE
+        // ===============================
+
+        this.entrada = entrada;
 
         try {
             salida = new PrintWriter(socket.getOutputStream(), true);
-
-            entrada = new BufferedReader(
-                new InputStreamReader(socket.getInputStream())
-            );
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -32,24 +34,18 @@ public class WorkerHandler extends Thread {
     public void run() {
         try {
             while (true) {
-                // ===============================
-                // WORKER PIDE TRABAJO
-                // ===============================
-
                 String mensaje = entrada.readLine();
 
                 if (mensaje == null) {
                     break;
                 }
 
+                System.out.println("MENSAJE WORKER: " + mensaje);
+
                 if (mensaje.equalsIgnoreCase("LISTO")) {
                     libre = true;
 
                     System.out.println("WORKER DISPONIBLE");
-
-                    // ===============================
-                    // AGREGAR A COLA DE ESPERA
-                    // ===============================
 
                     MainServidor.workersEsperando.put(this);
                 }
@@ -59,19 +55,17 @@ public class WorkerHandler extends Thread {
         }
     }
 
-    // ===============================
-    // ENVIAR TAREA AL WORKER
-    // ===============================
-
-    public void enviarTarea(Tarea tarea) {
+    public synchronized void enviarTarea(Tarea tarea) {
         libre = false;
 
-        salida.println(tarea.getTipo() + ":" + tarea.getContenido());
+        String mensaje = tarea.getTipo() + ":" + tarea.getContenido();
 
-        System.out.println("TAREA ENVIADA AL WORKER");
-    }
+        System.out.println("ENVIANDO A WORKER: " + mensaje);
 
-    public boolean estaLibre() {
-        return libre;
+        salida.println(mensaje);
+
+        salida.flush();
+
+        System.out.println("TAREA ENVIADA");
     }
 }

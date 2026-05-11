@@ -77,7 +77,7 @@ public class MainServidor {
                 } else if (tipoConexion.equalsIgnoreCase("WORKER")) {
                     System.out.println("NUEVO WORKER");
 
-                    WorkerHandler worker = new WorkerHandler(socket);
+                    WorkerHandler worker = new WorkerHandler(socket, entrada);
 
                     workers.add(worker);
 
